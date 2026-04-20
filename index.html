@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✦ 온라인 포토부스 ✦</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #ff6eb4;
+    --pink-light: #ffd6ed;
+    --pink-pale: #fff0f8;
+    --purple: #c97ee8;
+    --purple-light: #edd6fa;
+    --yellow: #ffe066;
+    --mint: #7ee8c9;
+    --white: #ffffff;
+    --dark: #2a1a35;
+    --gray: #888;
+    --shadow: 0 4px 24px rgba(255,110,180,0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: linear-gradient(135deg, #ffe0f7 0%, #e8d0ff 50%, #d0f0ff 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    width: 100%;
+    text-align: center;
+    padding: 28px 20px 12px;
+    position: relative;
+  }
+  .header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.8rem;
+    color: var(--pink);
+    text-shadow: 3px 3px 0px var(--purple-light), 5px 5px 0px rgba(201,126,232,0.3);
+    letter-spacing: 2px;
+  }
+  .header .subtitle {
+    font-size: 0.85rem;
+    color: var(--purple);
+    margin-top: 4px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+  .deco-stars {
+    position: absolute;
+    top: 20px;
+    font-size: 1.2rem;
+    opacity: 0.6;
+  }
+  .deco-stars.left { left: 40px; }
+  .deco-stars.right { right: 40px; }
+
+  /* MAIN LAYOUT */
+  .app-container {
+    width: 100%;
+    max-width: 1000px;
+    padding: 10px 20px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  /* STEP INDICATOR */
+  .steps {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .step-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: white;
+    border: 2px solid var(--pink-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--pink-light);
+    transition: all 0.3s;
+    cursor: default;
+  }
+  .step-dot.active {
+    background: var(--pink);
+    border-color: var(--pink);
+    color: white;
+    box-shadow: 0 0 0 4px rgba(255,110,180,0.2);
+  }
+  .step-dot.done {
+    background: var(--mint);
+    border-color: var(--mint);
+    color: white;
+  }
+  .step-line {
+    width: 40px;
+    height: 2px;
+    background: var(--pink-light);
+    transition: background 0.3s;
+  }
+  .step-line.done { background: var(--mint); }
+  .step-label {
+    font-size: 0.72rem;
+    color: var(--gray);
+    text-align: center;
+    margin-top: 4px;
+  }
+  .steps-wrapper { text-align: center; }
+
+  /* PANELS */
+  .panel {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    animation: fadeInUp 0.4s ease;
+  }
+  .panel.active { display: flex; }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* CAMERA PANEL */
+  .camera-box {
+    position: relative;
+    background: var(--dark);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    border: 4px solid white;
+    width: 100%;
+    max-width: 420px;
+  }
+  #videoEl {
+    width: 100%;
+    display: block;
+    transform: scaleX(-1);
+  }
+  .camera-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .camera-corner {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border-color: rgba(255,255,255,0.8);
+    border-style: solid;
+  }
+  .camera-corner.tl { top: 12px; left: 12px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+  .camera-corner.tr { top: 12px; right: 12px; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+  .camera-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+  .camera-corner.br { bottom: 12px; right: 12px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+
+  .countdown-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,110,180,0.25);
+    backdrop-filter: blur(2px);
+  }
+  .countdown-num {
+    font-family: 'Fredoka One', cursive;
+    font-size: 8rem;
+    color: white;
+    text-shadow: 0 4px 20px rgba(255,110,180,0.8);
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn {
+    from { transform: scale(0.3); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .flash-overlay {
+    position: absolute;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.05s;
+  }
+  .flash-overlay.flash { opacity: 1; }
+
+  /* SHOT COUNTER */
+  .shot-counter {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .shot-bubble {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: white;
+    border: 2px dashed var(--pink-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: var(--pink-light);
+    transition: all 0.3s;
+    overflow: hidden;
+  }
+  .shot-bubble.taken {
+    border-style: solid;
+    border-color: var(--pink);
+    padding: 0;
+    background: var(--dark);
+  }
+  .shot-bubble.taken img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+  .shot-bubble.current {
+    border-color: var(--pink);
+    background: var(--pink-pale);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 28px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white;
+    box-shadow: 0 4px 16px rgba(255,110,180,0.4);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,110,180,0.5); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-secondary {
+    background: white;
+    color: var(--pink);
+    border: 2px solid var(--pink-light);
+  }
+  .btn-secondary:hover { border-color: var(--pink); background: var(--pink-pale); }
+  .btn-capture {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    border: 5px solid white;
+    box-shadow: 0 4px 20px rgba(255,110,180,0.5);
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s;
+  }
+  .btn-capture::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.6);
+  }
+  .btn-capture:hover { transform: scale(1.06); }
+  .btn-capture:active { transform: scale(0.96); }
+  .btn-capture:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* FRAME & FILTER SELECTION */
+  .section-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--purple);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .frame-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 500px;
+  }
+  .frame-option {
+    aspect-ratio: 3/4;
+    border-radius: 12px;
+    border: 3px solid transparent;
+    cursor: pointer;
+    overflow: hidden;
+    transition: all 0.2s;
+    position: relative;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .frame-option:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(255,110,180,0.3); }
+  .frame-option.selected { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(255,110,180,0.2); }
+  .frame-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .frame-name {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255,255,255,0.9);
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 3px;
+    color: var(--dark);
+  }
+
+  /* FILTER STRIPS */
+  .filter-strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 6px 2px;
+    width: 100%;
+    max-width: 500px;
+    scrollbar-width: none;
+  }
+  .filter-strip::-webkit-scrollbar { display: none; }
+  .filter-btn {
+    flex-shrink: 0;
+    width: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .filter-thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 3px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .filter-thumb canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .filter-btn.selected .filter-thumb { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255,110,180,0.2); }
+  .filter-label { font-size: 0.6rem; color: var(--gray); font-weight: 700; }
+
+  /* STICKER PANEL */
+  .sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 160px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .sticker-btn {
+    aspect-ratio: 1;
+    font-size: 1.6rem;
+    background: white;
+    border: 2px solid var(--pink-light);
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .sticker-btn:hover { transform: scale(1.15); border-color: var(--pink); }
+  .sticker-btn:active { transform: scale(0.95); }
+
+  /* EDITING CANVAS */
+  .editor-wrap {
+    position: relative;
+    display: inline-block;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    border: 4px solid white;
+    cursor: crosshair;
+    max-width: 100%;
+  }
+  #editCanvas {
+    display: block;
+    max-width: 100%;
+    max-height: 520px;
+  }
+
+  /* STICKER ITEMS ON CANVAS */
+  .sticker-item {
+    position: absolute;
+    cursor: move;
+    user-select: none;
+    font-size: 2.4rem;
+    line-height: 1;
+    transition: filter 0.15s;
+    touch-action: none;
+  }
+  .sticker-item:hover { filter: drop-shadow(0 2px 8px rgba(255,110,180,0.5)); }
+  .sticker-item.selected {
+    outline: 2px dashed var(--pink);
+    outline-offset: 3px;
+  }
+  .sticker-delete {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    width: 22px;
+    height: 22px;
+    background: var(--pink);
+    border-radius: 50%;
+    color: white;
+    font-size: 0.65rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 2px solid white;
+    display: none;
+  }
+  .sticker-item.selected .sticker-delete { display: flex; }
+
+  /* RESULT PANEL */
+  .result-strip {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .result-card {
+    background: white;
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .result-card canvas {
+    border-radius: 8px;
+    display: block;
+    max-width: 200px;
+  }
+
+  /* CARD: info boxes */
+  .info-card {
+    background: white;
+    border-radius: 20px;
+    padding: 20px 24px;
+    box-shadow: var(--shadow);
+    width: 100%;
+    max-width: 500px;
+  }
+
+  /* TEXT INPUT */
+  .text-input {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 500px;
+    align-items: center;
+  }
+  .text-input input {
+    flex: 1;
+    padding: 10px 16px;
+    border-radius: 50px;
+    border: 2px solid var(--pink-light);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border 0.2s;
+  }
+  .text-input input:focus { border-color: var(--pink); }
+
+  /* COLOR PICKER ROW */
+  .color-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .color-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .color-dot.selected, .color-dot:hover { border-color: white; box-shadow: 0 0 0 2px var(--pink); transform: scale(1.1); }
+
+  /* BOTTOM NAV / TABS (edit screen) */
+  .edit-tabs {
+    display: flex;
+    background: white;
+    border-radius: 50px;
+    padding: 4px;
+    box-shadow: var(--shadow);
+    gap: 4px;
+  }
+  .edit-tab {
+    padding: 8px 18px;
+    border-radius: 50px;
+    border: none;
+    background: transparent;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--gray);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .edit-tab.active {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color: white;
+  }
+
+  .edit-sub-panel { display: none; width: 100%; justify-content: center; }
+  .edit-sub-panel.active { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+  /* COIN DISPLAY */
+  .coin-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--purple);
+    font-weight: 700;
+  }
+  .coin { font-size: 1.1rem; }
+
+  /* LOADING STATE */
+  .loading-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 40px;
+    color: var(--purple);
+    font-weight: 700;
+  }
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid var(--pink-light);
+    border-top-color: var(--pink);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* PERMISSION SCREEN */
+  .permission-screen {
+    text-align: center;
+    padding: 40px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .permission-icon { font-size: 4rem; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .header h1 { font-size: 2rem; }
+    .sticker-grid { grid-template-columns: repeat(5, 1fr); }
+    .frame-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 700px) {
+    .camera-panel-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      width: 100%;
+      max-width: 820px;
+      align-items: start;
+    }
+  }
+  .camera-right { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="deco-stars left">✦ ✿ ✦</div>
+  <h1>✿ PuriPuri ✿</h1>
+  <div class="subtitle">온라인 포토부스</div>
+  <div class="deco-stars right">✦ ✿ ✦</div>
+</div>
+
+<div class="app-container">
+
+  <!-- STEP INDICATOR -->
+  <div class="steps-wrapper">
+    <div class="steps">
+      <div class="step-dot active" id="step1">1</div>
+      <div class="step-line" id="line1"></div>
+      <div class="step-dot" id="step2">2</div>
+      <div class="step-line" id="line2"></div>
+      <div class="step-dot" id="step3">3</div>
+      <div class="step-line" id="line3"></div>
+      <div class="step-dot" id="step4">4</div>
+    </div>
+    <div style="display:flex; gap:8px; justify-content:center; margin-top:6px;">
+      <div class="step-label" style="width:32px">촬영</div>
+      <div style="width:40px"></div>
+      <div class="step-label" style="width:32px">프레임</div>
+      <div style="width:40px"></div>
+      <div class="step-label" style="width:32px">꾸미기</div>
+      <div style="width:40px"></div>
+      <div class="step-label" style="width:32px">저장</div>
+    </div>
+  </div>
+
+  <!-- PANEL 1: SHOOT -->
+  <div class="panel active" id="panel-shoot">
+    <div class="camera-panel-inner">
+      <!-- Camera -->
+      <div>
+        <div class="camera-box" id="cameraBox">
+          <video id="videoEl" autoplay playsinline muted></video>
+          <div class="camera-overlay">
+            <div class="camera-corner tl"></div>
+            <div class="camera-corner tr"></div>
+            <div class="camera-corner bl"></div>
+            <div class="camera-corner br"></div>
+          </div>
+          <div class="countdown-overlay" id="countdownOverlay" style="display:none">
+            <div class="countdown-num" id="countdownNum">3</div>
+          </div>
+          <div class="flash-overlay" id="flashOverlay"></div>
+        </div>
+        <!-- Hidden canvases for captures -->
+        <canvas id="captureCanvas" style="display:none"></canvas>
+      </div>
+      <!-- Controls -->
+      <div class="camera-right">
+        <div class="info-card" style="text-align:center; padding: 14px 18px;">
+          <div class="section-title" style="margin-bottom:10px">촬영 수</div>
+          <div class="shot-counter" id="shotCounter">
+            <div class="shot-bubble current" id="shot0">1</div>
+            <div class="shot-bubble" id="shot1">2</div>
+            <div class="shot-bubble" id="shot2">3</div>
+            <div class="shot-bubble" id="shot3">4</div>
+          </div>
+          <div style="font-size:0.75rem; color:var(--gray); margin-top:8px">4장 모두 찍어요!</div>
+        </div>
+
+        <div class="info-card" style="text-align:center; padding: 14px 18px;">
+          <div class="section-title" style="margin-bottom:10px">타이머</div>
+          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button class="btn btn-secondary" id="timer3" onclick="setTimer(3)" style="padding:8px 16px; font-size:0.8rem; border-color:var(--pink)">3초</button>
+            <button class="btn btn-secondary" id="timer5" onclick="setTimer(5)" style="padding:8px 16px; font-size:0.8rem;">5초</button>
+            <button class="btn btn-secondary" id="timer10" onclick="setTimer(10)" style="padding:8px 16px; font-size:0.8rem;">10초</button>
+          </div>
+        </div>
+
+        <button class="btn-capture" id="captureBtn" onclick="startCapture()" title="촬영 시작"></button>
+        <div style="font-size:0.78rem; color:var(--purple); font-weight:700;">클릭해서 촬영!</div>
+
+        <div id="permissionMsg" style="display:none; text-align:center; font-size:0.8rem; color:var(--pink); font-weight:700;">
+          카메라 권한을 허용해주세요 📷
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL 2: FRAME SELECTION -->
+  <div class="panel" id="panel-frame">
+    <div class="section-title">프레임 선택</div>
+    <div class="frame-grid" id="frameGrid"></div>
+    <div style="display:flex; gap:12px; margin-top:8px;">
+      <button class="btn btn-secondary" onclick="goTo(1)">← 다시 찍기</button>
+      <button class="btn btn-primary" onclick="applyFrameAndEdit()">꾸미러 가기 →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 3: DECORATE -->
+  <div class="panel" id="panel-edit">
+    <div class="edit-tabs">
+      <button class="edit-tab active" onclick="switchTab('filter')">🎨 필터</button>
+      <button class="edit-tab" onclick="switchTab('sticker')">✦ 스티커</button>
+      <button class="edit-tab" onclick="switchTab('text')">Aa 텍스트</button>
+    </div>
+
+    <div style="display:flex; gap:16px; flex-wrap:wrap; justify-content:center; width:100%;">
+      <!-- Canvas area -->
+      <div>
+        <div class="editor-wrap">
+          <canvas id="editCanvas"></canvas>
+          <div id="stickerLayer" style="position:absolute; inset:0; pointer-events:none;"></div>
+        </div>
+        <div style="text-align:center; font-size:0.72rem; color:var(--gray); margin-top:6px;">스티커를 클릭해서 추가하세요</div>
+      </div>
+
+      <!-- Edit options -->
+      <div style="display:flex; flex-direction:column; gap:12px; align-items:center; min-width:200px;">
+        <!-- FILTER tab -->
+        <div class="edit-sub-panel active" id="tab-filter">
+          <div class="section-title">필터</div>
+          <div class="filter-strip" id="filterStrip"></div>
+        </div>
+
+        <!-- STICKER tab -->
+        <div class="edit-sub-panel" id="tab-sticker">
+          <div class="section-title">스티커 추가</div>
+          <div class="sticker-grid" id="stickerGrid"></div>
+          <div style="font-size:0.72rem; color:var(--gray)">선택 후 캔버스에 클릭</div>
+        </div>
+
+        <!-- TEXT tab -->
+        <div class="edit-sub-panel" id="tab-text">
+          <div class="section-title">텍스트 추가</div>
+          <div class="text-input">
+            <input type="text" id="textInput" placeholder="텍스트 입력..." maxlength="20">
+            <button class="btn btn-primary" onclick="addText()" style="padding:10px 16px; font-size:0.8rem;">추가</button>
+          </div>
+          <div class="section-title" style="margin-top:4px;">글자 색상</div>
+          <div class="color-row" id="textColorRow"></div>
+          <div>
+            <label style="font-size:0.75rem; color:var(--gray); margin-right:8px;">크기</label>
+            <input type="range" min="12" max="48" value="22" id="textSizeSlider" style="width:120px; vertical-align:middle;">
+            <span id="textSizeVal" style="font-size:0.75rem; color:var(--purple); margin-left:4px;">22</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:12px; margin-top:8px; flex-wrap:wrap; justify-content:center;">
+      <button class="btn btn-secondary" onclick="goTo(2)">← 프레임 변경</button>
+      <button class="btn btn-primary" onclick="goToResult()">완성! →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 4: RESULT -->
+  <div class="panel" id="panel-result">
+    <div class="section-title" style="font-size:1rem; font-family:'Fredoka One'; letter-spacing:2px; color:var(--pink);">✨ 완성! ✨</div>
+    <div class="result-strip" id="resultStrip"></div>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:8px;">
+      <button class="btn btn-primary" onclick="downloadAll()">💾 저장하기</button>
+      <button class="btn btn-secondary" onclick="goTo(1)">🔄 다시 찍기</button>
+    </div>
+    <div style="font-size:0.75rem; color:var(--gray); text-align:center;">
+      저장 버튼을 눌러 사진을 다운로드하세요
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ========== STATE ==========
+let stream = null;
+let capturedImages = [];
+let currentShot = 0;
+let timerSecs = 3;
+let selectedFrame = 0;
+let selectedFilter = 0;
+let placedStickers = [];
+let selectedStickerId = null;
+let currentTextColor = '#ff6eb4';
+let dragTarget = null, dragOffX = 0, dragOffY = 0;
+let activeSticker = null;
+
+const TOTAL_SHOTS = 4;
+
+// ========== FRAMES ==========
+const FRAMES = [
+  { name: '하트', bg: ['#fff0f8','#ffe0f0'], border: '#ff9ec8', accent: '#ff6eb4', emoji: '💕' },
+  { name: '별빛', bg: ['#f0f0ff','#e8e0ff'], border: '#c8a8ff', accent: '#a870ff', emoji: '⭐' },
+  { name: '민트', bg: ['#e8fff8','#d0f5ec'], border: '#80e0c4', accent: '#40c8a0', emoji: '🌿' },
+  { name: '레모네이드', bg: ['#fffae8','#fff0c0'], border: '#ffd060', accent: '#ffb020', emoji: '🍋' },
+  { name: '블루밍', bg: ['#e8f4ff','#d0e8ff'], border: '#80b8ff', accent: '#4090ff', emoji: '🌸' },
+  { name: '다크', bg: ['#2a1a35','#1a0d25'], border: '#c97ee8', accent: '#ff6eb4', emoji: '🌙' },
+];
+
+// ========== FILTERS ==========
+const FILTERS = [
+  { name: '원본', css: '' },
+  { name: '비비드', css: 'saturate(1.8) contrast(1.1)' },
+  { name: '빈티지', css: 'sepia(0.6) contrast(1.1) brightness(1.05)' },
+  { name: '쿨톤', css: 'hue-rotate(15deg) saturate(1.3)' },
+  { name: '핑크', css: 'hue-rotate(-20deg) saturate(1.5) brightness(1.05)' },
+  { name: '흑백', css: 'grayscale(1) contrast(1.1)' },
+  { name: '소프트', css: 'brightness(1.1) contrast(0.9) saturate(0.9)' },
+  { name: '드라마틱', css: 'contrast(1.4) saturate(1.2)' },
+];
+
+// ========== STICKERS ==========
+const STICKERS = [
+  '💕','✨','🌸','⭐','🌈','🎀','💫','🌺','🍓','🧁',
+  '🌙','❄️','🦋','🌷','💖','🎵','🍒','🌻','🦄','💝',
+  '🫧','🎠','🌟','🫐','🍡','🌿','🪄','💎','🌊','🎪',
+];
+
+const TEXT_COLORS = ['#ff6eb4','#c97ee8','#7ee8c9','#ffe066','#4090ff','#ff6b6b','#ffffff','#2a1a35'];
+
+// ========== INIT ==========
+window.onload = () => {
+  initCamera();
+  buildFrameGrid();
+  buildFilterStrip();
+  buildStickerGrid();
+  buildTextColorRow();
+  document.getElementById('textSizeSlider').oninput = e => {
+    document.getElementById('textSizeVal').textContent = e.target.value;
+  };
+  // Select timer 3 by default
+  document.getElementById('timer3').style.borderColor = 'var(--pink)';
+  document.getElementById('timer3').style.background = 'var(--pink-pale)';
+  document.getElementById('timer3').style.color = 'var(--pink)';
+};
+
+// ========== CAMERA ==========
+async function initCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 } }, audio: false });
+    document.getElementById('videoEl').srcObject = stream;
+    document.getElementById('permissionMsg').style.display = 'none';
+  } catch(e) {
+    document.getElementById('permissionMsg').style.display = 'block';
+    document.getElementById('captureBtn').disabled = true;
+    console.error('Camera error:', e);
+  }
+}
+
+function setTimer(s) {
+  timerSecs = s;
+  [3,5,10].forEach(n => {
+    const btn = document.getElementById('timer'+n);
+    btn.style.borderColor = 'var(--pink-light)';
+    btn.style.background = '';
+    btn.style.color = '';
+  });
+  const sel = document.getElementById('timer'+s);
+  sel.style.borderColor = 'var(--pink)';
+  sel.style.background = 'var(--pink-pale)';
+  sel.style.color = 'var(--pink)';
+}
+
+async function startCapture() {
+  if (currentShot >= TOTAL_SHOTS) return;
+  const btn = document.getElementById('captureBtn');
+  btn.disabled = true;
+
+  // Countdown
+  const overlay = document.getElementById('countdownOverlay');
+  const numEl = document.getElementById('countdownNum');
+  overlay.style.display = 'flex';
+
+  for (let i = timerSecs; i > 0; i--) {
+    numEl.textContent = i;
+    numEl.style.animation = 'none';
+    numEl.offsetHeight; // reflow
+    numEl.style.animation = 'popIn 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+    await sleep(1000);
+  }
+  overlay.style.display = 'none';
+
+  // Flash
+  const flash = document.getElementById('flashOverlay');
+  flash.classList.add('flash');
+  setTimeout(() => flash.classList.remove('flash'), 200);
+
+  // Capture
+  const video = document.getElementById('videoEl');
+  const canvas = document.getElementById('captureCanvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0);
+  ctx.restore();
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  capturedImages[currentShot] = dataUrl;
+
+  // Update shot bubbles
+  const bubble = document.getElementById('shot'+currentShot);
+  bubble.classList.remove('current');
+  bubble.classList.add('taken');
+  bubble.innerHTML = `<img src="${dataUrl}" alt="shot ${currentShot+1}">`;
+
+  currentShot++;
+
+  if (currentShot < TOTAL_SHOTS) {
+    const next = document.getElementById('shot'+currentShot);
+    next.classList.add('current');
+    btn.disabled = false;
+  } else {
+    // All done
+    setTimeout(() => goTo(2), 600);
+  }
+}
+
+// ========== FRAME GRID ==========
+function buildFrameGrid() {
+  const grid = document.getElementById('frameGrid');
+  grid.innerHTML = '';
+  FRAMES.forEach((f, i) => {
+    const div = document.createElement('div');
+    div.className = 'frame-option' + (i === 0 ? ' selected' : '');
+    div.onclick = () => selectFrame(i);
+
+    // Draw frame preview
+    const c = document.createElement('canvas');
+    c.width = 90; c.height = 120;
+    drawFramePreview(c, f, i);
+    c.className = 'frame-preview';
+    div.appendChild(c);
+
+    const label = document.createElement('div');
+    label.className = 'frame-name';
+    label.textContent = f.name;
+    div.appendChild(label);
+    grid.appendChild(div);
+  });
+}
+
+function drawFramePreview(canvas, frame, idx) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  // Background
+  const grad = ctx.createLinearGradient(0,0,w,h);
+  grad.addColorStop(0, frame.bg[0]);
+  grad.addColorStop(1, frame.bg[1]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,w,h);
+  // Border deco
+  ctx.strokeStyle = frame.border;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(5,5,w-10,h-10);
+  // Photos placeholder
+  const margin = 10, gap = 4;
+  const pw = w - margin*2;
+  const ph = (h - margin*2 - gap*3)/4;
+  for (let i=0;i<4;i++) {
+    ctx.fillStyle = frame.accent+'44';
+    ctx.fillRect(margin, margin + i*(ph+gap), pw, ph);
+  }
+  // Emoji
+  ctx.font = '18px serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(frame.emoji, w/2, h-6);
+}
+
+function selectFrame(i) {
+  selectedFrame = i;
+  document.querySelectorAll('.frame-option').forEach((el,j) => {
+    el.classList.toggle('selected', j===i);
+  });
+}
+
+function applyFrameAndEdit() {
+  buildEditCanvas();
+  goTo(3);
+}
+
+// ========== EDIT CANVAS ==========
+function buildEditCanvas() {
+  const frame = FRAMES[selectedFrame];
+  const canvas = document.getElementById('editCanvas');
+  const STRIP_W = 320;
+
+  // Calculate dimensions
+  const shotAR = capturedImages.length > 0 ? (() => {
+    const img = new Image();
+    img.src = capturedImages[0];
+    return img.naturalWidth / img.naturalHeight || 4/3;
+  })() : 4/3;
+
+  const margin = 18, gap = 10, decH = 40;
+  const photoW = STRIP_W - margin*2;
+  const photoH = photoW / (shotAR > 0 ? shotAR : 1.33);
+  const totalH = margin*2 + decH + photoH * TOTAL_SHOTS + gap * (TOTAL_SHOTS-1);
+
+  canvas.width = STRIP_W;
+  canvas.height = totalH;
+
+  renderEditCanvas();
+}
+
+function renderEditCanvas() {
+  const frame = FRAMES[selectedFrame];
+  const filter = FILTERS[selectedFilter];
+  const canvas = document.getElementById('editCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const margin = 18, gap = 10, decH = 40;
+
+  // Background
+  const grad = ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0, frame.bg[0]);
+  grad.addColorStop(1, frame.bg[1]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,W,H);
+
+  // Border
+  ctx.save();
+  ctx.strokeStyle = frame.border;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([6,4]);
+  ctx.strokeRect(6,6,W-12,H-12);
+  ctx.restore();
+
+  // Corner emoji
+  ctx.font = '18px serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(frame.emoji, 10, 28);
+  ctx.textAlign = 'right';
+  ctx.fillText(frame.emoji, W-10, 28);
+
+  // Draw photos
+  const photoW = W - margin*2;
+  const promises = capturedImages.map((src, i) => new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const photoH = photoW / (img.naturalWidth / img.naturalHeight);
+      const y = margin + decH + i * (photoH + gap);
+      ctx.save();
+      if (filter.css) {
+        ctx.filter = filter.css;
+      }
+      ctx.drawImage(img, margin, y, photoW, photoH);
+      ctx.filter = 'none';
+      // Shadow/vignette per photo
+      ctx.restore();
+      resolve({ y, photoH });
+    };
+    img.src = src;
+  }));
+
+  // Bottom text
+  Promise.all(promises).then(rects => {
+    ctx.save();
+    ctx.font = `bold 11px 'Noto Sans KR'`;
+    ctx.fillStyle = frame.accent;
+    ctx.textAlign = 'center';
+    ctx.fillText('✦ PuriPuri ✦  ' + new Date().toLocaleDateString('ko-KR'), W/2, H-8);
+    ctx.restore();
+  });
+}
+
+// ========== FILTER STRIP ==========
+function buildFilterStrip() {
+  const strip = document.getElementById('filterStrip');
+  strip.innerHTML = '';
+  FILTERS.forEach((f, i) => {
+    const div = document.createElement('div');
+    div.className = 'filter-btn' + (i===0 ? ' selected' : '');
+    div.onclick = () => selectFilter(i);
+
+    const thumbWrap = document.createElement('div');
+    thumbWrap.className = 'filter-thumb';
+    const c = document.createElement('canvas');
+    c.width = 56; c.height = 56;
+    drawFilterThumb(c, f, i);
+    thumbWrap.appendChild(c);
+    div.appendChild(thumbWrap);
+
+    const label = document.createElement('div');
+    label.className = 'filter-label';
+    label.textContent = f.name;
+    div.appendChild(label);
+    strip.appendChild(div);
+  });
+}
+
+function drawFilterThumb(canvas, filter, idx) {
+  const ctx = canvas.getContext('2d');
+  if (capturedImages[0]) {
+    const img = new Image();
+    img.onload = () => {
+      if (filter.css) ctx.filter = filter.css;
+      ctx.drawImage(img, 0,0, canvas.width, canvas.height);
+      ctx.filter = 'none';
+    };
+    img.src = capturedImages[0];
+  } else {
+    // placeholder gradient
+    const grad = ctx.createLinearGradient(0,0,56,56);
+    grad.addColorStop(0, '#ffd6ed');
+    grad.addColorStop(1, '#edd6fa');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,56,56);
+    ctx.font = '24px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('📷', 28, 28);
+  }
+}
+
+function selectFilter(i) {
+  selectedFilter = i;
+  document.querySelectorAll('.filter-btn').forEach((el,j) => el.classList.toggle('selected', j===i));
+  renderEditCanvas();
+}
+
+// ========== STICKER GRID ==========
+function buildStickerGrid() {
+  const grid = document.getElementById('stickerGrid');
+  grid.innerHTML = '';
+  STICKERS.forEach(emoji => {
+    const btn = document.createElement('button');
+    btn.className = 'sticker-btn';
+    btn.textContent = emoji;
+    btn.onclick = () => { activeSticker = emoji; };
+    grid.appendChild(btn);
+  });
+}
+
+// Click on canvas to place sticker
+document.addEventListener('DOMContentLoaded', () => {
+  const layer = document.getElementById('stickerLayer');
+  const editorWrap = document.querySelector('.editor-wrap');
+  if (!editorWrap) return;
+
+  editorWrap.addEventListener('click', (e) => {
+    if (!activeSticker) return;
+    if (e.target.closest('.sticker-item')) return;
+
+    const rect = editorWrap.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    addStickerAt(x, y, activeSticker);
+  });
+});
+
+let stickerIdCounter = 0;
+function addStickerAt(x, y, emoji) {
+  const layer = document.getElementById('stickerLayer');
+  layer.style.pointerEvents = 'auto';
+
+  const id = stickerIdCounter++;
+  const el = document.createElement('div');
+  el.className = 'sticker-item';
+  el.dataset.id = id;
+  el.textContent = emoji;
+  el.style.left = (x-18) + 'px';
+  el.style.top = (y-18) + 'px';
+  el.style.fontSize = '2.4rem';
+
+  const del = document.createElement('div');
+  del.className = 'sticker-delete';
+  del.textContent = '✕';
+  del.onclick = (e) => { e.stopPropagation(); el.remove(); };
+  el.appendChild(del);
+
+  // Drag
+  el.addEventListener('mousedown', startDrag);
+  el.addEventListener('touchstart', startDragTouch, { passive: false });
+  el.onclick = (e) => {
+    document.querySelectorAll('.sticker-item').forEach(s => s.classList.remove('selected'));
+    el.classList.add('selected');
+    e.stopPropagation();
+  };
+
+  layer.appendChild(el);
+  placedStickers.push({ id, emoji, x, y });
+}
+
+function startDrag(e) {
+  if (e.target.classList.contains('sticker-delete')) return;
+  e.preventDefault();
+  dragTarget = e.currentTarget;
+  const rect = dragTarget.getBoundingClientRect();
+  dragOffX = e.clientX - rect.left;
+  dragOffY = e.clientY - rect.top;
+
+  document.addEventListener('mousemove', onDragMove);
+  document.addEventListener('mouseup', onDragEnd);
+}
+
+function startDragTouch(e) {
+  if (e.target.classList.contains('sticker-delete')) return;
+  e.preventDefault();
+  dragTarget = e.currentTarget;
+  const touch = e.touches[0];
+  const rect = dragTarget.getBoundingClientRect();
+  dragOffX = touch.clientX - rect.left;
+  dragOffY = touch.clientY - rect.top;
+
+  document.addEventListener('touchmove', onDragMoveTouch, { passive: false });
+  document.addEventListener('touchend', onDragEnd);
+}
+
+function onDragMove(e) {
+  if (!dragTarget) return;
+  const parent = dragTarget.parentElement.getBoundingClientRect();
+  const x = e.clientX - parent.left - dragOffX;
+  const y = e.clientY - parent.top - dragOffY;
+  dragTarget.style.left = x + 'px';
+  dragTarget.style.top = y + 'px';
+}
+
+function onDragMoveTouch(e) {
+  if (!dragTarget) return;
+  e.preventDefault();
+  const touch = e.touches[0];
+  const parent = dragTarget.parentElement.getBoundingClientRect();
+  const x = touch.clientX - parent.left - dragOffX;
+  const y = touch.clientY - parent.top - dragOffY;
+  dragTarget.style.left = x + 'px';
+  dragTarget.style.top = y + 'px';
+}
+
+function onDragEnd() {
+  dragTarget = null;
+  document.removeEventListener('mousemove', onDragMove);
+  document.removeEventListener('mouseup', onDragEnd);
+  document.removeEventListener('touchmove', onDragMoveTouch);
+  document.removeEventListener('touchend', onDragEnd);
+}
+
+// Deselect sticker on canvas click
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.sticker-item')) {
+    document.querySelectorAll('.sticker-item').forEach(s => s.classList.remove('selected'));
+  }
+});
+
+// ========== TEXT ==========
+function buildTextColorRow() {
+  const row = document.getElementById('textColorRow');
+  TEXT_COLORS.forEach(color => {
+    const dot = document.createElement('div');
+    dot.className = 'color-dot' + (color === currentTextColor ? ' selected' : '');
+    dot.style.background = color;
+    dot.style.border = color === '#ffffff' ? '2px solid #ddd' : '';
+    dot.onclick = () => {
+      currentTextColor = color;
+      document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+      dot.classList.add('selected');
+    };
+    row.appendChild(dot);
+  });
+}
+
+function addText() {
+  const input = document.getElementById('textInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const size = parseInt(document.getElementById('textSizeSlider').value);
+
+  const layer = document.getElementById('stickerLayer');
+  layer.style.pointerEvents = 'auto';
+
+  const id = stickerIdCounter++;
+  const el = document.createElement('div');
+  el.className = 'sticker-item';
+  el.dataset.id = id;
+  el.textContent = text;
+  el.style.left = '30px';
+  el.style.top = '60px';
+  el.style.fontSize = size + 'px';
+  el.style.color = currentTextColor;
+  el.style.fontFamily = "'Noto Sans KR', sans-serif";
+  el.style.fontWeight = '900';
+  el.style.textShadow = '1px 1px 3px rgba(0,0,0,0.25)';
+  el.style.whiteSpace = 'nowrap';
+
+  const del = document.createElement('div');
+  del.className = 'sticker-delete';
+  del.textContent = '✕';
+  del.onclick = (e) => { e.stopPropagation(); el.remove(); };
+  el.appendChild(del);
+
+  el.addEventListener('mousedown', startDrag);
+  el.addEventListener('touchstart', startDragTouch, { passive: false });
+  el.onclick = (e) => {
+    document.querySelectorAll('.sticker-item').forEach(s => s.classList.remove('selected'));
+    el.classList.add('selected');
+    e.stopPropagation();
+  };
+
+  layer.appendChild(el);
+  input.value = '';
+}
+
+// ========== TABS ==========
+function switchTab(name) {
+  document.querySelectorAll('.edit-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.edit-sub-panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ========== RESULT ==========
+function goToResult() {
+  buildResultStrip();
+  goTo(4);
+}
+
+function buildResultStrip() {
+  const strip = document.getElementById('resultStrip');
+  strip.innerHTML = '';
+
+  // Flatten: canvas + stickers into final image
+  const editCanvas = document.getElementById('editCanvas');
+  const layer = document.getElementById('stickerLayer');
+  const wrapRect = document.querySelector('.editor-wrap').getBoundingClientRect();
+  const canvasRect = editCanvas.getBoundingClientRect();
+
+  // Create final canvas
+  const finalCanvas = document.createElement('canvas');
+  finalCanvas.width = editCanvas.width;
+  finalCanvas.height = editCanvas.height;
+  const fctx = finalCanvas.getContext('2d');
+
+  // Draw base
+  fctx.drawImage(editCanvas, 0, 0);
+
+  // Draw sticker layer (rasterize DOM)
+  const scaleX = editCanvas.width / canvasRect.width;
+  const scaleY = editCanvas.height / canvasRect.height;
+
+  layer.querySelectorAll('.sticker-item').forEach(el => {
+    const elRect = el.getBoundingClientRect();
+    const relX = (elRect.left - canvasRect.left) * scaleX;
+    const relY = (elRect.top - canvasRect.top) * scaleY;
+    const fontSize = parseFloat(el.style.fontSize || '38') * scaleX;
+
+    fctx.save();
+    fctx.font = `900 ${fontSize}px ${el.style.fontFamily || 'serif'}`;
+    fctx.fillStyle = el.style.color || '#ff6eb4';
+    if (el.style.textShadow) {
+      fctx.shadowColor = 'rgba(0,0,0,0.25)';
+      fctx.shadowBlur = 3;
+      fctx.shadowOffsetX = 1;
+      fctx.shadowOffsetY = 1;
+    }
+    fctx.fillText(el.firstChild.textContent || el.textContent, relX, relY + fontSize);
+    fctx.restore();
+  });
+
+  // Show result
+  const card = document.createElement('div');
+  card.className = 'result-card';
+  card.style.maxWidth = '260px';
+  const preview = document.createElement('canvas');
+  const scale = Math.min(220 / finalCanvas.width, 480 / finalCanvas.height);
+  preview.width = finalCanvas.width * scale;
+  preview.height = finalCanvas.height * scale;
+  preview.getContext('2d').drawImage(finalCanvas, 0, 0, preview.width, preview.height);
+  card.appendChild(preview);
+
+  const label = document.createElement('div');
+  label.style.cssText = 'font-size:0.75rem; color:var(--purple); font-weight:700; text-align:center;';
+  label.textContent = FRAMES[selectedFrame].name + ' 프레임';
+  card.appendChild(label);
+
+  strip.appendChild(card);
+
+  // Store for download
+  strip.dataset.finalSrc = finalCanvas.toDataURL('image/png');
+}
+
+function downloadAll() {
+  const src = document.getElementById('resultStrip').dataset.finalSrc;
+  if (!src) return;
+  const a = document.createElement('a');
+  a.href = src;
+  a.download = 'puripuri_' + Date.now() + '.png';
+  a.click();
+}
+
+// ========== NAVIGATION ==========
+function goTo(stepNum) {
+  const panels = ['panel-shoot','panel-frame','panel-edit','panel-result'];
+  panels.forEach((id, i) => {
+    document.getElementById(id).classList.toggle('active', i === stepNum-1);
+  });
+
+  for (let i=1; i<=4; i++) {
+    const dot = document.getElementById('step'+i);
+    dot.classList.remove('active','done');
+    if (i < stepNum) dot.classList.add('done');
+    else if (i === stepNum) dot.classList.add('active');
+  }
+  for (let i=1; i<=3; i++) {
+    const line = document.getElementById('line'+i);
+    line.classList.toggle('done', i < stepNum);
+  }
+
+  // Refresh filter thumbs when entering edit
+  if (stepNum === 2) {
+    buildFilterStrip();
+  }
+  if (stepNum === 3) {
+    buildEditCanvas();
+    buildFilterStrip();
+  }
+}
+
+// ========== UTILS ==========
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
